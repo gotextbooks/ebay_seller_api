@@ -7,6 +7,7 @@ A Ruby SDK for eBay's Sell APIs: bulk listing uploads as XML feeds, orders, orde
 - **Authentication**: OAuth2 consent flow and automatic access token refresh
 - **Listings**: Submit LMS XML listing feeds (add, revise, verify) and download their results
 - **Orders**: Get orders, request order reports, send order acknowledgements and ship orders (shipping fulfillments)
+- **Returns**: Read buyer returns, approve or decline them and refund them (Post-Order API)
 - **Feed tasks**: Get and create order and inventory tasks
 - **Notifications**: Subscribe to topics so eBay sends notifications to our registered endpoints
 - **Error handling**: Exception classes for eBay's error responses
@@ -144,6 +145,36 @@ EbaySellerApi.orders.get_shipping_fulfillment("ORDER123", fulfillment_id).body
 After `create_additional_shipping_fulfillment`, calling `create_shipping_fulfillment` again replaces all earlier
 fulfillments for that order. Shipping fulfillment calls go to `apiz.ebay.com` (`apiz.sandbox.ebay.com` in the sandbox),
 the host eBay documents for them.
+
+### Returns
+The Post-Order API takes the user access token with an `IAF` prefix instead of `Bearer`; the resource sends it that way.
+
+```ruby
+ebay_return = EbaySellerApi.returns.get_return("5000123456").body
+
+# Approve or decline a buyer's return request
+EbaySellerApi.returns.decide("5000123456", decision: "APPROVE")
+
+# Refund the return, which also closes it
+EbaySellerApi.returns.issue_refund(
+  "5000123456",
+  refundDetail: {
+    itemizedRefundDetail: [
+      { 
+        refundAmount: { 
+          value: 19.95,
+          currency: "USD"
+        },
+        refundFeeType: "PURCHASE_PRICE" 
+      }
+    ],
+    totalAmount: { 
+      value: 19.95,
+      currency: "USD" 
+    }
+  }
+)
+```
 
 ### Notifications
 eBay pushes notifications, such as 'ORDER_CONFIRMATION', to an HTTPS endpoint that we registered as a destination.
