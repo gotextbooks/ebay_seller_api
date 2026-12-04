@@ -7,6 +7,7 @@ A Ruby SDK for eBay's Sell APIs: bulk listing uploads as XML feeds, orders, orde
 - **Authentication**: OAuth2 consent flow and automatic access token refresh
 - **Listings**: Submit LMS XML listing feeds (add, revise, verify) and download their results
 - **Orders**: Get orders, request order reports, send order acknowledgements and ship orders (shipping fulfillments)
+- **Returns**: Read buyer returns, approve or decline them and refund them (Post-Order API)
 - **Feed tasks**: Get and create order and inventory tasks
 - **Notifications**: Subscribe to topics so eBay sends notifications to our registered endpoints
 - **Error handling**: Exception classes for eBay's error responses
@@ -37,7 +38,8 @@ EbaySellerApi.configure do |config|
     "https://api.ebay.com/oauth/api_scope/sell.inventory",
     "https://api.ebay.com/oauth/api_scope/sell.fulfillment",
     "https://api.ebay.com/oauth/api_scope/sell.fulfillment.readonly",
-    "https://api.ebay.com/oauth/api_scope/commerce.notification.subscription"
+    "https://api.ebay.com/oauth/api_scope/commerce.notification.subscription",
+    "https://api.ebay.com/oauth/api_scope/sell.finances"
   ]
   config.refresh_token = "seller_refresh_token"
   config.environment = :sandbox             # or :production
@@ -103,6 +105,13 @@ orders = EbaySellerApi.orders.get_orders(filter: "orderfulfillmentstatus:{NOT_ST
 # Get a specific order
 order = EbaySellerApi.orders.get_order("ORDER123")
 
+# Refund an order line item (needs the sell.finances scope)
+EbaySellerApi.orders.issue_refund(
+  "ORDER123",
+  reasonForRefund: "OTHER_ADJUSTMENT",
+  refundItems: [{ lineItemId: "10000000001", refundAmount: { value: "5.00", currency: "USD" } }]
+)
+
 # Request an order report (returns the task ID)
 task_id = EbaySellerApi.orders.create_order_report_task(
   creationDateRange: { from: "2026-10-14T00:00:00.000Z", to: "2026-10-16T00:00:00.000Z" }
@@ -137,6 +146,48 @@ EbaySellerApi.orders.get_shipping_fulfillment("ORDER123", fulfillment_id).body
 After `create_additional_shipping_fulfillment`, calling `create_shipping_fulfillment` again replaces all earlier
 fulfillments for that order. Shipping fulfillment calls go to `apiz.ebay.com` (`apiz.sandbox.ebay.com` in the sandbox),
 the host eBay documents for them.
+
+### Returns
+The Post-Order API takes the user access token with an `IAF` prefix instead of `Bearer`; the resource sends it that way.
+eBay does not support the Post-Order return calls in the sandbox, so test them against production.
+
+```ruby
+ebay_return = EbaySellerApi.returns.get_return("5000123456").body
+summary = EbaySellerApi.returns.get_return("5000123456", fieldgroups: "SUMMARY").body
+
+# Find returns waiting for the seller's response
+EbaySellerApi.returns.search_returns(states: "RETURN_REQUESTED", limit: 200, offset: 0)
+
+# Approve or decline a buyer's return request
+EbaySellerApi.returns.decide("5000123456", decision: "APPROVE")
+
+# Ask eBay to step in, for example when the returned item came back damaged
+EbaySellerApi.returns.escalate(
+  "5000123456",
+  reason: "ITEM_RECEIVED_IN_DIFFERENT_CONDITION",
+  comments: { content: "Returned with water damage" }
+)
+
+# Refund the return, which also closes it
+EbaySellerApi.returns.issue_refund(
+  "5000123456",
+  refundDetail: {
+    itemizedRefundDetail: [
+      { 
+        refundAmount: { 
+          value: 19.95,
+          currency: "USD"
+        },
+        refundFeeType: "PURCHASE_PRICE" 
+      }
+    ],
+    totalAmount: { 
+      value: 19.95,
+      currency: "USD" 
+    }
+  }
+)
+```
 
 ### Notifications
 eBay pushes notifications, such as 'ORDER_CONFIRMATION', to an HTTPS endpoint that we registered as a destination.
