@@ -41,6 +41,23 @@ RSpec.describe EbaySellerApi::ApiError do
       expect(error.first_error).to eq('message' => 'message')
     end
 
+    it 'reads the Post-Order API error list' do
+      response = response_for({
+                                'error' => [{
+                                  'errorId' => 1002,
+                                  'domain' => 'returnErrorDomain',
+                                  'message' => 'message',
+                                  'longMessage' => 'description'
+                                }]
+                              })
+
+      error = described_class.from_response(response)
+
+      expect(error.message).to eq('message: description')
+      expect(error.error_code).to eq(1002)
+      expect(error.first_error['domain']).to eq('returnErrorDomain')
+    end
+
     it do
       response = response_for({
                                 'error' => 'message',

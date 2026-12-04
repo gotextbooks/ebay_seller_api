@@ -81,6 +81,8 @@ module EbaySellerApi
           { 'message' => data['error'], 'description' => data['error_description'].to_s }
         elsif data['errors'].is_a?(Array) # REST APIs
           data['errors'].first
+        elsif data['error'].is_a?(Array) # Post-Order API
+          data['error'].first
         end
       end
 

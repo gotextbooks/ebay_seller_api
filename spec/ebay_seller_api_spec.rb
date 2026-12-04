@@ -735,6 +735,14 @@ RSpec.describe EbaySellerApi do
         expect(body).to eq(refund_body.deep_stringify_keys)
         expect(response.body).to eq('refundId' => '5000', 'refundStatus' => 'PENDING')
       end
+
+      [nil, '', ' '].each do |blank|
+        it "rejects order_id #{blank.inspect} without sending a request" do
+          expect { orders.issue_refund(blank, refund_body) }
+            .to raise_error(ArgumentError, 'Missing required argument: order_id')
+          expect(api_request).not_to have_been_made
+        end
+      end
     end
 
     describe '#create_order_report_task' do
@@ -966,6 +974,17 @@ RSpec.describe EbaySellerApi do
       described_class.orders.get_order('1')
 
       expect(api_request).to have_been_made.once
+    end
+
+    [nil, '', ' '].each do |blank|
+      it "rejects return_id #{blank.inspect} on every method without sending a request" do
+        expect { returns.get_return(blank) }.to raise_error(ArgumentError, 'Missing required argument: return_id')
+        expect { returns.decide(blank, decision: 'APPROVE') }
+          .to raise_error(ArgumentError, 'Missing required argument: return_id')
+        expect { returns.issue_refund(blank, {}) }.to raise_error(ArgumentError, 'Missing required argument: return_id')
+        expect { returns.escalate(blank, {}) }.to raise_error(ArgumentError, 'Missing required argument: return_id')
+        expect(a_request(:any, %r{/post-order/})).not_to have_been_made
+      end
     end
   end
 

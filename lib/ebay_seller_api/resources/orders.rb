@@ -18,6 +18,8 @@ module EbaySellerApi
       end
 
       def issue_refund(order_id, body)
+        require_id!(:order_id, order_id)
+
         post("/order/#{segment(order_id)}/issue_refund", body)
       end
 
