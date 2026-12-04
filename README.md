@@ -38,7 +38,8 @@ EbaySellerApi.configure do |config|
     "https://api.ebay.com/oauth/api_scope/sell.inventory",
     "https://api.ebay.com/oauth/api_scope/sell.fulfillment",
     "https://api.ebay.com/oauth/api_scope/sell.fulfillment.readonly",
-    "https://api.ebay.com/oauth/api_scope/commerce.notification.subscription"
+    "https://api.ebay.com/oauth/api_scope/commerce.notification.subscription",
+    "https://api.ebay.com/oauth/api_scope/sell.finances"
   ]
   config.refresh_token = "seller_refresh_token"
   config.environment = :sandbox             # or :production
@@ -148,6 +149,7 @@ the host eBay documents for them.
 
 ### Returns
 The Post-Order API takes the user access token with an `IAF` prefix instead of `Bearer`; the resource sends it that way.
+eBay does not support the Post-Order return calls in the sandbox, so test them against production.
 
 ```ruby
 ebay_return = EbaySellerApi.returns.get_return("5000123456").body
