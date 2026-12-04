@@ -151,9 +151,20 @@ The Post-Order API takes the user access token with an `IAF` prefix instead of `
 
 ```ruby
 ebay_return = EbaySellerApi.returns.get_return("5000123456").body
+summary = EbaySellerApi.returns.get_return("5000123456", fieldgroups: "SUMMARY").body
+
+# Find returns waiting for the seller's response
+EbaySellerApi.returns.search_returns(states: "RETURN_REQUESTED", limit: 200, offset: 0)
 
 # Approve or decline a buyer's return request
 EbaySellerApi.returns.decide("5000123456", decision: "APPROVE")
+
+# Ask eBay to step in, for example when the returned item came back damaged
+EbaySellerApi.returns.escalate(
+  "5000123456",
+  reason: "ITEM_RECEIVED_IN_DIFFERENT_CONDITION",
+  comments: { content: "Returned with water damage" }
+)
 
 # Refund the return, which also closes it
 EbaySellerApi.returns.issue_refund(

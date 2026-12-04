@@ -909,6 +909,25 @@ RSpec.describe EbaySellerApi do
       expect(api_request).to have_been_made.once
     end
 
+    it 'reads a return with field groups' do
+      api_request = stub_request(:get, %r{/post-order/v2/return/5000123456\?fieldgroups=SUMMARY$})
+
+      returns.get_return('5000123456', fieldgroups: 'SUMMARY')
+
+      expect(api_request).to have_been_made.once
+    end
+
+    it 'searches returns' do
+      api_request = stub_request(:get, %r{/post-order/v2/return/search\?limit=200&offset=0&states=RETURN_REQUESTED$})
+                    .with(headers: { 'Authorization' => 'IAF access_token' })
+                    .to_return(headers: { 'Content-Type' => 'application/json' }, body: { members: [] }.to_json)
+
+      response = returns.search_returns(states: 'RETURN_REQUESTED', limit: 200, offset: 0)
+
+      expect(response.body).to eq('members' => [])
+      expect(api_request).to have_been_made.once
+    end
+
     it 'decides a return' do
       api_request = stub_request(:post, %r{/post-order/v2/return/5000123456/decide$})
                     .with(body: { decision: 'APPROVE' }.to_json, headers: { 'Authorization' => 'IAF access_token' })
@@ -926,6 +945,17 @@ RSpec.describe EbaySellerApi do
                                body: { refundStatus: 'SUCCESS' }.to_json)
 
       expect(returns.issue_refund('5000123456', refund_body).body).to eq('refundStatus' => 'SUCCESS')
+      expect(api_request).to have_been_made.once
+    end
+
+    it 'escalates a return to eBay' do
+      escalate_body = { reason: 'ITEM_RECEIVED_IN_DIFFERENT_CONDITION', comments: { content: 'Water damage' } }
+      api_request = stub_request(:post, %r{/post-order/v2/return/5000123456/escalate$})
+                    .with(body: escalate_body.to_json, headers: { 'Authorization' => 'IAF access_token' })
+                    .to_return(headers: { 'Content-Type' => 'application/json' },
+                               body: { caseId: '5100000001' }.to_json)
+
+      expect(returns.escalate('5000123456', escalate_body).body).to eq('caseId' => '5100000001')
       expect(api_request).to have_been_made.once
     end
 
